@@ -82,12 +82,12 @@ export class RPCBridge extends EventEmitter {
   }
 
   /** Bind all instance methods as functions which can be called. */
-  bindInstance(instance) {
+  bindInstance(instance, {prefix = ''} = {}) {
     const proto = Object.getPrototypeOf(instance)
     for (const key of Object.getOwnPropertyNames(proto)) {
       if (key == 'constructor') continue
       if (typeof instance[key] == 'function') {
-        this.functionMap.set(key, instance[key].bind(instance))
+        this.functionMap.set(prefix+key, instance[key].bind(instance))
       }
     }
   }
