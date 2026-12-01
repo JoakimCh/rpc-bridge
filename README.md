@@ -30,6 +30,6 @@ Use localEmit for local events; emit sends events to the remote endpoint. The tr
 
 ## Status
 
-Experimental 0.x. The release-preparation branch preserves the existing Git submodule import while recovering the local prefix feature. Scoped npm package metadata is intentionally not changed pending a distribution compatibility decision. Async serialization and send failure behavior need additional validation. Do not expose an untrusted peer to unrestricted method binding.
+Experimental 0.x. The release-preparation branch preserves the existing Git submodule import while recovering the local prefix feature. Scoped npm package metadata is intentionally not changed pending a distribution compatibility decision. Calls reject if serialization or transport fails. Await `emit` when the caller needs to handle a send failure. Run `node --test rpc-bridge.test.js` after initializing the submodule. Do not expose an untrusted peer to unrestricted method binding.
 
 MIT license; see repository license.

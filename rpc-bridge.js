@@ -62,9 +62,10 @@ export class RPCBridge extends EventEmitter {
   }
   
   async #send(packet) {
-    if (!this.#isOpen) return
+    if (!this.#isOpen) throw Error('RPC connection not open.')
     RPCBridge.debug?.('>', packet)
     const serialized = await this.serializer(packet)
+    if (!this.#isOpen) throw Error('RPC connection closed during serialization.')
     return this.onSend(serialized)
   }
   
@@ -107,9 +108,11 @@ export class RPCBridge extends EventEmitter {
     if (!this.#isOpen) throw Error('RPC connection not open.')
     const id = this.#callId ++
     const packet = {id, cmd, args}
-    this.#send(packet)
     return new Promise((resolve, reject) => {
       this.#awaitingResult.set(id, {resolve, reject})
+      this.#send(packet).catch(error => {
+        if (this.#awaitingResult.delete(id)) reject(error)
+      })
     })
   }
 
@@ -117,7 +120,7 @@ export class RPCBridge extends EventEmitter {
   emit(event, ...args) {
     if (!this.#isOpen) throw Error('RPC connection not open.')
     const packet = {event, args}
-    this.#send(packet)
+    return this.#send(packet)
   }
 
   /** Calls the local function linked to `cmd`. */
@@ -177,7 +180,7 @@ export class RPCBridge extends EventEmitter {
       if (error?.code == 'NO_ERROR_LISTENER') {
         throw error // e.g. on incoming protocolError
       }
-      this.#send({protocolError: {
+      return this.#send({protocolError: {
         message: `Invalid packet caused an error: `+error,
         returnToSender: packet
       }})
@@ -198,7 +201,7 @@ export class RPCBridge extends EventEmitter {
     } else {
       packet = {id, error: `No function bound to: ${cmd}`}
     }
-    this.#send(packet)
+    return this.#send(packet)
   }
   
   #handleIncomingResult(packet) {
